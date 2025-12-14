@@ -1,0 +1,9 @@
+// Example backend configuration for GCP (Google Cloud Storage)
+// Copy to backend.tf and update values before running terraform init.
+
+terraform {
+  backend "gcs" {
+    bucket = "<your-terraform-state-bucket>"
+    prefix = "devops-project/terraform.tfstate"
+  }
+}

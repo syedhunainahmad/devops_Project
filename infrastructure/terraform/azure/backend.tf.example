@@ -1,0 +1,11 @@
+// Example backend configuration for Azure Blob Storage
+// Copy to backend.tf and update values before running terraform init.
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "<rg-name>"
+    storage_account_name = "<storage-account>"
+    container_name       = "tfstate"
+    key                  = "devops-project.terraform.tfstate"
+  }
+}

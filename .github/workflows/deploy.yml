@@ -1,0 +1,36 @@
+name: CD (manual deploy)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  terraform-deploy:
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_example: "value"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Terraform init and plan (AWS example)
+        run: |
+          cd infrastructure/terraform/aws
+          terraform init
+          terraform plan -out=tfplan
+
+      - name: Terraform apply (manual approval required)
+        if: ${{ github.event.inputs.apply == 'true' }}
+        run: |
+          cd infrastructure/terraform/aws
+          terraform apply -auto-approve tfplan

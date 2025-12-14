@@ -1,0 +1,40 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+
+  - repo: https://github.com/psf/black
+    rev: 25.12.0
+    hooks:
+      - id: black
+        language_version: python3
+
+  - repo: https://gitlab.com/pycqa/flake8
+    rev: 6.1.0
+    hooks:
+      - id: flake8
+        additional_dependencies: [flake8==6.1.0]
+
+# Optionally run ansible-lint via a local hook if ansible and ansible-lint are installed.
+# We recommend using the containerized ansible-lint for reproducible results; keep this
+# local hook commented for environments that cannot install Ansible cleanly.
+#
+#  - repo: local
+#    hooks:
+#      - id: ansible-lint
+#        name: ansible-lint
+#        entry: ansible-lint
+#        language: system
+#        files: ^ansible/.*\.(yml|yaml)$
+
+  - repo: local
+    hooks:
+      - id: ansible-lint-docker
+        name: ansible-lint (docker)
+        entry: scripts/pre-commit-ansible-lint.sh
+        language: script
+        files: ^ansible/.*\.(yml|yaml)$

@@ -1,0 +1,61 @@
+---
+# Baseline configuration playbook
+# Tasks:
+#  - create a deploy user
+#  - install Docker
+#  - configure basic firewall rules (ufw)
+#  - ensure timezone and NTP
+
+- hosts: local
+  name: Baseline configuration
+  become: true
+  vars:
+    deploy_user: devops
+
+  tasks:
+    - name: Ensure deploy user exists
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        state: present
+        groups: sudo
+
+    - name: Ensure timezone is UTC
+      community.general.timezone:
+        name: UTC
+
+    - name: Install common packages
+      ansible.builtin.apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+        state: present
+        update_cache: true
+
+    - name: Install Docker using apt
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+
+    - name: Ensure docker is started and enabled
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Ensure UFW is installed
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+
+    - name: Allow SSH and HTTP through UFW
+      community.general.ufw:
+        rule: allow
+        name: "Open common ports"
+        port: "22,80,443"
+
+    - name: Print baseline completed
+      ansible.builtin.debug:
+        msg: "Baseline configuration applied"

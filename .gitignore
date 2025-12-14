@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+ENV/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Local keys
+gcp-keyfile.json
+
+# Docker
+*.log
+node_modules/
+# Python
+.venv/
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+infrastructure/terraform/aws/backend.tf
+# Local editor/OS
+.vscode/
+.DS_Store
+# Python
+.venv/
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+infrastructure/terraform/aws/backend.tf
+# Local editor/OS
+.vscode/
+.DS_Store

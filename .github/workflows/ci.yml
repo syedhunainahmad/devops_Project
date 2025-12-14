@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.11]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/sample-app/requirements.txt -r requirements-dev.txt
+
+      - name: Run unit tests
+        working-directory: apps/sample-app
+        run: |
+          pytest -q
+
+      - name: Run flake8 and mypy
+        run: |
+          flake8 apps/sample-app || (echo "flake8 issues" && exit 1)
+          mypy --ignore-missing-imports apps/sample-app || true
+
+      - name: Build Docker image (no push)
+        run: |
+          docker build -t sample-app:ci apps/sample-app
+
+      - name: Run security scan with Trivy
+        env:
+          FAIL_ON_VULNS: ${{ secrets.FAIL_ON_VULNS }}
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          if [ "${FAIL_ON_VULNS}" = "false" ]; then
+            trivy image --severity HIGH,CRITICAL --no-progress sample-app:ci || true
+          else
+            trivy image --severity HIGH,CRITICAL --exit-code 1 --no-progress sample-app:ci
+          fi
+
+      - name: SonarQube analysis (local scanner)
+        env:
+          SONAR_HOST: ${{ secrets.SONAR_HOST }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          echo "Skipping Sonar scan if no token provided"
+          if [ -n "${SONAR_TOKEN}" ]; then
+            # Example: run sonar-scanner if configured
+            sonar-scanner -Dsonar.login=${SONAR_TOKEN} -Dsonar.host.url=${SONAR_HOST} || true
+          fi
+
+      - name: Lint Ansible (ansible-lint via Docker)
+        run: |
+          # Use a reproducible container image for ansible-lint to avoid dependency issues
+          docker run --rm -v "${{ github.workspace }}":/work -w /work cytopia/ansible-lint:6.11.0 ansible-lint -p ansible/playbooks || true
+
+      - name: Terraform fmt & validate
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.7
+
+      - name: Terraform check (AWS/GCP dirs)
+        run: |
+          set -e
+          for dir in infrastructure/terraform/*; do
+            if [ -d "$dir" ]; then
+              echo "==> Checking $dir"
+              cd $dir
+              terraform fmt -check -diff || true
+              terraform init -backend=false || true
+              terraform validate || true
+              cd -
+            fi
+          done
+
+  # Additional workflow to publish artifacts could be added and gated by secrets/branch filters
